@@ -21,7 +21,7 @@ button{cursor:pointer;border:1px solid var(--line);background:var(--card);border
 button:hover{border-color:var(--acc)}
 button.p{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-#f{display:grid;grid-template-columns:repeat(3,1fr) auto;gap:8px}
+#f{display:grid;grid-template-columns:repeat(3,1fr) auto auto;gap:8px}
 @media(max-width:640px){#f{grid-template-columns:1fr}}
 nav{display:flex;gap:4px;margin:18px 0 12px;border-bottom:1px solid var(--line)}
 nav button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:8px 14px;color:var(--mute)}
@@ -52,10 +52,11 @@ h3{font:700 1.05rem/1.25 'Literata',Georgia,serif;margin:0 0 2px}
   <input id="t" placeholder="Título" aria-label="Título">
   <input id="a" placeholder="Autor" aria-label="Autor">
   <input id="s" placeholder="Temática o palabra clave" aria-label="Temática">
+  <select id="l" aria-label="Idioma"><option value="es">Español</option><option value="en">Inglés</option><option value="">Todos los idiomas</option></select>
   <button class="p">Buscar</button>
 </form>
 <nav><button data-v="res" class="on">Resultados</button><button data-v="fav">Mis favoritos</button></nav>
-<main id="out"><p class="msg">Escribí un título, un autor o una temática para buscar libros en español.</p></main>
+<main id="out"><p class="msg">Escribí un título, un autor o una temática para buscar libros.</p></main>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
@@ -81,9 +82,10 @@ async function search(e) {
   if (!parts.length) return;
   setView('res', false);
   show('<p class="msg">Buscando…</p>');
-  const f = { t: $('#t').value.trim(), a: $('#a').value.trim(), s: $('#s').value.trim() };
+  const lang = $('#l').value;
+  const f = { t: $('#t').value.trim(), a: $('#a').value.trim(), s: $('#s').value.trim(), l: lang };
   let list = [], errs = [];
-  try { list = await viaGoogle(parts); } catch (err) { errs.push('Google Books: ' + err.message); }
+  try { list = await viaGoogle(parts, lang); } catch (err) { errs.push('Google Books: ' + err.message); }
   if (!list.length) {
     try { list = await viaOpenLibrary(f); } catch (err) { errs.push('Open Library: ' + err.message); }
   }
@@ -99,9 +101,9 @@ async function search(e) {
   render();
 }
 
-async function viaGoogle(parts) {
+async function viaGoogle(parts, lang) {
   let url = 'https://www.googleapis.com/books/v1/volumes?q=' + encodeURIComponent(parts.join(' ')) +
-    '&langRestrict=es&printType=books&maxResults=40';
+    '&printType=books&maxResults=40' + (lang ? '&langRestrict=' + lang : '');
   if (GOOGLE_BOOKS_KEY) url += '&key=' + GOOGLE_BOOKS_KEY;
   const r = await fetch(url);
   if (!r.ok) throw new Error('error ' + r.status);
@@ -118,7 +120,8 @@ async function viaGoogle(parts) {
 }
 
 async function viaOpenLibrary(f) {
-  const p = new URLSearchParams({ language: 'spa', limit: 40, fields: 'key,title,author_name,first_publish_year,cover_i,ratings_average,ratings_count' });
+  const p = new URLSearchParams({ limit: 40, fields: 'key,title,author_name,first_publish_year,cover_i,ratings_average,ratings_count' });
+  if (f.l) p.set('language', { es: 'spa', en: 'eng' }[f.l]);
   if (f.t) p.set('title', f.t);
   if (f.a) p.set('author', f.a);
   if (f.s) p.set('q', f.s);
