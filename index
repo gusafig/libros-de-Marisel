@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Libros de Marisel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,700&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f2f4f1;--card:#fff;--ink:#1d2433;--mute:#5d6678;--line:#d6dbd3;--acc:#0f6b6b;--fav:#b3261e;--star:#c98a00}
+@media(prefers-color-scheme:dark){:root{--bg:#141a1c;--card:#1d2528;--ink:#e8ecea;--mute:#9aa6a8;--line:#2e3a3d;--acc:#4fb3b0;--fav:#ff8a80;--star:#e8b63c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Work Sans',system-ui,sans-serif}
+.wrap{max-width:960px;margin:0 auto;padding:20px 16px 60px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+h1{font:700 2rem/1.1 'Literata',Georgia,serif;margin:0}
+#auth{display:flex;gap:8px;align-items:center;font-size:.9rem;color:var(--mute)}
+input,select,textarea,button{font:inherit;color:inherit}
+input,select,textarea{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:9px 11px;min-width:0}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:6px;padding:8px 12px}
+button:hover{border-color:var(--acc)}
+button.p{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#f{display:grid;grid-template-columns:repeat(3,1fr) auto;gap:8px}
+@media(max-width:640px){#f{grid-template-columns:1fr}}
+nav{display:flex;gap:4px;margin:18px 0 12px;border-bottom:1px solid var(--line)}
+nav button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:8px 14px;color:var(--mute)}
+nav button.on{border-bottom-color:var(--acc);color:var(--ink);font-weight:600}
+#out{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:14px}
+@media(max-width:480px){#out{grid-template-columns:1fr}}
+.msg{grid-column:1/-1;color:var(--mute);padding:24px 0}
+.c{display:flex;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
+.c img,.ph{width:80px;height:120px;object-fit:cover;border-radius:3px;flex:none;background:var(--line)}
+.c>div{min-width:0;flex:1}
+h3{font:700 1.05rem/1.25 'Literata',Georgia,serif;margin:0 0 2px}
+.m{margin:0 0 6px;color:var(--mute);font-size:.88rem}
+.st{color:var(--star)}
+.acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.acts a{color:var(--acc);font-size:.9rem}
+.fv{color:var(--fav);border-color:var(--fav)}
+.rv{margin-top:10px;border-top:1px solid var(--line);padding-top:10px;font-size:.92rem}
+.rv:empty{display:none}
+.r{margin:0 0 10px}
+.r b{font-weight:600}
+.rf{display:grid;gap:6px;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>Libros de Marisel</h1><div id="auth"></div></header>
+<form id="f">
+  <input id="t" placeholder="Título" aria-label="Título">
+  <input id="a" placeholder="Autor" aria-label="Autor">
+  <input id="s" placeholder="Temática o palabra clave" aria-label="Temática">
+  <button class="p">Buscar</button>
+</form>
+<nav><button data-v="res" class="on">Resultados</button><button data-v="fav">Mis favoritos</button></nav>
+<main id="out"><p class="msg">Escribí un título, un autor o una temática para buscar libros en español.</p></main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// 1) Completar con los datos de tu proyecto Supabase (Project Settings > API)
+const SUPABASE_URL = "";
+const SUPABASE_ANON_KEY = "";
+
+const sb = (SUPABASE_URL && window.supabase) ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let user = null, view = 'res', results = [];
+const favs = new Map(), books = new Map();
+
+const show = html => { $('#out').innerHTML = html; };
+const stars = n => '★'.repeat(n) + '☆'.repeat(5 - n);
+
+async function search(e) {
+  e.preventDefault();
+  const parts = [['intitle:', $('#t').value], ['inauthor:', $('#a').value], ['', $('#s').value]]
+    .filter(x => x[1].trim()).map(([k, v]) => k + v.trim());
+  if (!parts.length) return;
+  setView('res', false);
+  show('<p class="msg">Buscando…</p>');
+  try {
+    const url = 'https://www.googleapis.com/books/v1/volumes?q=' + encodeURIComponent(parts.join(' ')) +
+      '&langRestrict=es&printType=books&maxResults=40';
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(r.status);
+    const data = await r.json();
+    const seen = new Set();
+    results = (data.items || []).map(i => {
+      const v = i.volumeInfo || {};
+      return {
+        id: i.id, title: v.title || 'Sin título', authors: (v.authors || []).join(', '),
+        year: (v.publishedDate || '').slice(0, 4),
+        thumb: (v.imageLinks?.thumbnail || '').replace('http://', 'https://'),
+        rating: v.averageRating || 0, count: v.ratingsCount || 0, link: v.infoLink || ''
+      };
+    }).filter(b => {
+      const k = (b.title + b.authors).toLowerCase();
+      if (seen.has(k)) return false; seen.add(k); return true;
+    });
+    results.forEach(b => books.set(b.id, b));
+    render();
+  } catch (err) {
+    show('<p class="msg">No se pudo buscar ahora. Revisá tu conexión y probá de nuevo.</p>');
+  }
+}
+
+function card(b) {
+  const f = favs.has(b.id);
+  return `<article class="c" data-id="${esc(b.id)}">
+    ${b.thumb ? `<img src="${esc(b.thumb)}" alt="Portada de ${esc(b.title)}" loading="lazy">` : '<div class="ph"></div>'}
+    <div><h3>${esc(b.title)}</h3>
+    <p class="m">${esc(b.authors)}${b.year ? ' (' + esc(b.year) + ')' : ''}</p>
+    ${b.rating ? `<p class="m"><span class="st">${stars(Math.round(b.rating))}</span> ${b.rating} en Google Books (${b.count} valoraciones)</p>` : ''}
+    <div class="acts">
+      <button data-act="fav" class="${f ? 'fv' : ''}">${f ? '♥ En favoritos' : '♡ Guardar'}</button>
+      <button data-act="rev">Reseñas</button>
+      ${b.link ? `<a href="${esc(b.link)}" target="_blank" rel="noopener">Ver más</a>` : ''}
+    </div>
+    <div class="rv"></div></div></article>`;
+}
+
+function render() {
+  const list = view === 'fav' ? [...favs.values()] : results;
+  if (view === 'fav') {
+    if (!sb) return show('<p class="msg">Los favoritos necesitan la base de datos configurada.</p>');
+    if (!user) return show('<p class="msg">Ingresá con tu email para ver y guardar favoritos.</p>');
+    if (!list.length) return show('<p class="msg">Todavía no guardaste libros. Buscá uno y tocá “Guardar”.</p>');
+  } else if (!list.length) {
+    return show('<p class="msg">No encontramos libros con esa búsqueda. Probá con menos palabras o revisá la ortografía.</p>');
+  }
+  show(list.map(card).join(''));
+}
+
+function setView(v, doRender = true) {
+  view = v;
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  if (doRender) render();
+}
+
+function renderAuth() {
+  $('#auth').innerHTML = !sb ? '' : user
+    ? `<span>${esc(user.email)}</span><button id="lo">Salir</button>`
+    : `<input id="em" type="email" placeholder="tu email" aria-label="Email"><button id="li" class="p">Ingresar</button>`;
+}
+
+async function loadFavs() {
+  favs.clear();
+  if (sb && user) {
+    const { data } = await sb.from('favorites').select('*').order('created_at', { ascending: false });
+    (data || []).forEach(r => { const b = { id: r.book_id, title: r.title, authors: r.authors, year: r.year, thumb: r.thumb, link: r.link, rating: 0, count: 0 }; favs.set(b.id, b); books.set(b.id, books.get(b.id) || b); });
+  }
+}
+
+async function toggleFav(id) {
+  if (!sb) return alert('Falta configurar la base de datos (Supabase).');
+  if (!user) return alert('Ingresá con tu email para guardar favoritos.');
+  const b = books.get(id);
+  if (favs.has(id)) {
+    await sb.from('favorites').delete().eq('book_id', id);
+    favs.delete(id);
+  } else {
+    const row = { book_id: id, title: b.title, authors: b.authors, year: b.year, thumb: b.thumb, link: b.link };
+    const { error } = await sb.from('favorites').insert(row);
+    if (error) return alert('No se pudo guardar. Probá de nuevo.');
+    favs.set(id, b);
+  }
+  render();
+}
+
+async function toggleReviews(el, id) {
+  const box = el.querySelector('.rv');
+  if (box.innerHTML) { box.innerHTML = ''; return; }
+  if (!sb) { box.innerHTML = '<p class="m">Las reseñas necesitan la base de datos configurada.</p>'; return; }
+  box.innerHTML = '<p class="m">Cargando reseñas…</p>';
+  const { data, error } = await sb.from('reviews').select('*').eq('book_id', id).order('created_at', { ascending: false });
+  if (error) { box.innerHTML = '<p class="m">No se pudieron cargar las reseñas.</p>'; return; }
+  const avg = data.length ? (data.reduce((s, r) => s + r.rating, 0) / data.length).toFixed(1) : null;
+  const mine = user && data.find(r => r.user_id === user.id);
+  box.innerHTML =
+    (avg ? `<p><b>Reseñas de lectores: <span class="st">${stars(Math.round(avg))}</span> ${avg} (${data.length})</b></p>` : '<p class="m">Todavía no hay reseñas. Escribí la primera.</p>') +
+    data.map(r => `<p class="r"><b>${esc(r.author_name)}</b> <span class="st">${stars(r.rating)}</span><br>${esc(r.comment)}${user && r.user_id === user.id ? ` <button data-act="del">Borrar</button>` : ''}</p>`).join('') +
+    (user ? `<div class="rf">
+      <input class="nm" placeholder="Tu nombre" value="${esc(mine?.author_name || user.email.split('@')[0])}" maxlength="40">
+      <select class="rt">${[5,4,3,2,1].map(n => `<option value="${n}" ${mine?.rating === n ? 'selected' : ''}>${stars(n)}</option>`).join('')}</select>
+      <textarea class="cm" rows="3" maxlength="2000" placeholder="Tu opinión sobre el libro">${esc(mine?.comment || '')}</textarea>
+      <button class="p" data-act="send">${mine ? 'Actualizar reseña' : 'Publicar reseña'}</button></div>`
+      : '<p class="m">Ingresá con tu email para escribir una reseña.</p>');
+}
+
+async function sendReview(el, id) {
+  const row = {
+    book_id: id,
+    author_name: el.querySelector('.nm').value.trim() || 'Anónimo',
+    rating: +el.querySelector('.rt').value,
+    comment: el.querySelector('.cm').value.trim()
+  };
+  const { error } = await sb.from('reviews').upsert(row, { onConflict: 'user_id,book_id' });
+  if (error) return alert('No se pudo publicar la reseña. Probá de nuevo.');
+  el.querySelector('.rv').innerHTML = ''; toggleReviews(el, id);
+}
+
+document.addEventListener('click', async e => {
+  const nav = e.target.closest('nav button');
+  if (nav) return setView(nav.dataset.v);
+  if (e.target.id === 'li') {
+    const email = $('#em').value.trim(); if (!email) return;
+    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.href.split('#')[0] } });
+    return alert(error ? 'No se pudo enviar el enlace. Revisá el email.' : 'Te enviamos un enlace de acceso a tu email.');
+  }
+  if (e.target.id === 'lo') return sb.auth.signOut();
+  const btn = e.target.closest('[data-act]'); if (!btn) return;
+  const el = btn.closest('.c'), id = el.dataset.id, act = btn.dataset.act;
+  if (act === 'fav') toggleFav(id);
+  else if (act === 'rev') toggleReviews(el, id);
+  else if (act === 'send') sendReview(el, id);
+  else if (act === 'del') { await sb.from('reviews').delete().eq('book_id', id); el.querySelector('.rv').innerHTML = ''; toggleReviews(el, id); }
+});
+$('#f').addEventListener('submit', search);
+
+(async () => {
+  if (!sb) return renderAuth();
+  const { data } = await sb.auth.getSession();
+  user = data.session?.user || null;
+  await loadFavs(); renderAuth();
+  sb.auth.onAuthStateChange(async (_e, s) => { user = s?.user || null; await loadFavs(); renderAuth(); render(); });
+})();
+</script>
+</body>
+</html>
