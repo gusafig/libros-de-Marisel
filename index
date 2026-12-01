@@ -60,8 +60,8 @@ h3{font:700 1.05rem/1.25 'Literata',Georgia,serif;margin:0 0 2px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 // 1) Completar con los datos de tu proyecto Supabase (Project Settings > API)
-const SUPABASE_URL = "";
-const SUPABASE_ANON_KEY = "";
+const SUPABASE_URL = "https://sfnolztrxvvpuabwbgbw.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_ho0Gpz9-1fRHYKql2PEhlA_sQnS8hBm";
 
 const sb = (SUPABASE_URL && window.supabase) ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 const $ = s => document.querySelector(s);
