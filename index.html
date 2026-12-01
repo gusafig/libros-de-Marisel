@@ -146,6 +146,7 @@ async function search(e) {
   const f = { t: $('#t').value.trim(), a: $('#a').value.trim(), s: theme(), l: lang };
   const local = $('#loc').checked, onlyRead = $('#rd').checked;
   let list = [], errs = [];
+  const gp = (f.t || f.a || onlyRead) ? viaGutenberg(f).catch(() => []) : Promise.resolve([]);
   try {
     list = await viaGoogle(parts, lang, onlyRead);
     if (local && f.s) {
@@ -157,14 +158,18 @@ async function search(e) {
   if (!list.length) {
     try { list = await viaOpenLibrary(f); } catch (err) { errs.push('Open Library: ' + err.message); }
   }
+  list = list.concat(await gp);
   if (!list.length && errs.length === 2) {
     return show('<p class="msg">No se pudo buscar ahora (' + esc(errs.join(' | ')) + '). Probá de nuevo en unos minutos.</p>');
   }
-  const seen = new Set();
-  results = list.filter(b => {
-    const k = (b.title + b.authors).toLowerCase();
-    if (seen.has(k)) return false; seen.add(k); return true;
+  const byKey = new Map();
+  list.forEach(b => {
+    const k = toks(b.title).sort().join(' ') + '|' + toks(b.authors).sort().join(' ');
+    const e = byKey.get(k);
+    if (e) (b.read || []).forEach(r => { if (!e.read.some(x => x.u === r.u)) e.read.push(r); });
+    else { b.read = b.read || []; byKey.set(k, b); }
   });
+  results = [...byKey.values()];
   results.forEach(b => books.set(b.id, b));
   if (onlyRead) results = results.filter(b => b.read?.length);
   if (local) results.sort((a, b) => rank(a) - rank(b));
@@ -196,6 +201,23 @@ async function viaGoogle(parts, lang, onlyRead) {
   });
 }
 
+async function viaGutenberg(f) {
+  const q = [f.t, f.a].filter(Boolean).join(' ') || f.s;
+  if (!q) return [];
+  const p = new URLSearchParams({ search: q });
+  if (f.l) p.set('languages', f.l);
+  const r = await fetch('https://gutendex.com/books?' + p);
+  if (!r.ok) throw new Error('error ' + r.status);
+  const data = await r.json();
+  return (data.results || []).filter(d => d.formats?.['application/epub+zip']).map(d => ({
+    id: 'pg' + d.id, title: d.title || 'Sin título',
+    authors: (d.authors || []).map(a => a.name.split(', ').reverse().join(' ')).join(', '),
+    year: '', thumb: d.formats['image/jpeg'] || '', rating: 0, count: 0,
+    link: 'https://www.gutenberg.org/ebooks/' + d.id,
+    read: [{ l: 'Descargar EPUB (Gutenberg)', u: d.formats['application/epub+zip'] }]
+  }));
+}
+
 async function viaOpenLibrary(f) {
   const p = new URLSearchParams({ limit: 40, fields: 'key,title,author_name,first_publish_year,cover_i,ratings_average,ratings_count,ia,ebook_access' });
   if (f.l) p.set('language', { es: 'spa', en: 'eng' }[f.l]);
@@ -213,7 +235,7 @@ async function viaOpenLibrary(f) {
     rating: d.ratings_average ? +d.ratings_average.toFixed(1) : 0, count: d.ratings_count || 0,
     link: 'https://openlibrary.org' + d.key,
     read: d.ia?.length && d.ebook_access === 'public'
-      ? [{ l: 'PDF / EPUB en Internet Archive', u: 'https://archive.org/details/' + d.ia[0] }] : []
+      ? [{ l: 'Edición escaneada (Internet Archive)', u: 'https://archive.org/details/' + d.ia[0] }] : []
   }));
 }
 
