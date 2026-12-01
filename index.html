@@ -28,8 +28,9 @@ button{cursor:pointer;border:1px solid var(--line);background:transparent;border
 button:hover{border-color:var(--acc)}
 button.p{background:var(--gold);border-color:var(--gold);color:#1c2541;font-weight:600}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-#f{display:grid;grid-template-columns:repeat(3,1fr) auto auto;gap:8px}
+#f{align-items:start;display:grid;grid-template-columns:repeat(3,1fr) auto auto;gap:8px}
 @media(max-width:640px){#f{grid-template-columns:1fr}}
+.th{display:grid;gap:6px}
 .shelf{display:flex;align-items:flex-end;gap:3px;height:130px;margin-top:28px;border-bottom:10px solid rgba(0,0,0,.4)}
 .shelf i{flex:1;max-width:34px;border-radius:2px 2px 0 0;transition:transform .2s}
 .shelf i:hover{transform:translateY(-14px)}
@@ -70,7 +71,7 @@ h3{font:700 1.15rem/1.25 'Literata',Georgia,serif;margin:0 0 2px}
 <form id="f">
   <input id="t" placeholder="Título" aria-label="Título">
   <input id="a" placeholder="Autor" aria-label="Autor">
-  <input id="s" placeholder="Temática o palabra clave" aria-label="Temática">
+  <div class="th"><select id="sc" aria-label="Temática"></select><input id="s" placeholder="Escribí una temática o palabra clave" aria-label="Otra temática" hidden></div>
   <select id="l" aria-label="Idioma"><option value="es">Español</option><option value="en">Inglés</option><option value="">Todos los idiomas</option></select>
   <button class="p">Buscar</button>
 </form>
@@ -95,7 +96,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 let user = null, view = 'res', results = [], searched = false;
 const favs = new Map(), books = new Map();
 
-const TEMAS = ['Historia argentina','Novela policial','Ciencia ficción','Poesía','Biografías','Realismo mágico','Filosofía','Cuentos latinoamericanos','Terror','Psicología'];
+const TEMAS = ['Historia argentina','Novela histórica','Novela policial','Ciencia ficción','Terror','Realismo mágico','Cuentos latinoamericanos','Poesía','Biografías','Memoria y derechos humanos','Ensayo político','Economía','Filosofía','Psicología','Literatura infantil','Humor gráfico'];
 const AUTORES = ['Felipe Pigna','Julio Cortázar','Jorge Luis Borges','Rodolfo Walsh','Mariana Enriquez','Samanta Schweblin','Isabel Allende','Gabriel García Márquez'];
 // Autores con prioridad en los resultados (editá estas listas para sumar o quitar nombres)
 const ARG = ['Julio Cortázar','Jorge Luis Borges','Adolfo Bioy Casares','Ernesto Sabato','Rodolfo Walsh','Felipe Pigna','Silvina Ocampo','Victoria Ocampo','Manuel Puig','Juan José Saer','Ricardo Piglia','Roberto Arlt','Leopoldo Marechal','Osvaldo Soriano','Tomás Eloy Martínez','María Elena Walsh','Alfonsina Storni','Alejandra Pizarnik','Juan Gelman','Olga Orozco','Griselda Gambaro','Luisa Valenzuela','Beatriz Sarlo','Josefina Ludmer','Eduardo Sacheri','Mariana Enriquez','Samanta Schweblin','Claudia Piñeiro','Liliana Heker','Sara Gallardo','Silvina Bullrich','Beatriz Guido','Abelardo Castillo','Haroldo Conti','Antonio Di Benedetto','Héctor Tizón','Daniel Moyano','Martín Kohan','Sergio Chejfec','César Aira','Alan Pauls','Rodrigo Fresán','Guillermo Martínez','Pablo De Santis','Leila Guerriero','Martín Caparrós','María Moreno','Selva Almada','Gabriela Cabezón Cámara','Agustina Bazterrica','Ariana Harwicz','Camila Sosa Villada','Dolores Reyes','Leopoldo Lugones','Esteban Echeverría','José Hernández','Domingo Faustino Sarmiento','Juan Bautista Alberdi','Bartolomé Mitre','Ezequiel Martínez Estrada','Norberto Galasso','Osvaldo Bayer','Luis Alberto Romero','Tulio Halperin Donghi','José Luis Romero','Juan José Sebreli','Jorge Abelardo Ramos','Arturo Jauretche','Rodolfo Puiggrós','Pacho O’Donnell','Daniel Balmaceda','Jorge Lanata','Horacio Verbitsky','Pablo Gerchunoff','Miguel Bonasso','Pilar Calveiro','Alejandro Horowicz','Quino','Roberto Fontanarrosa','Alberto Manguel','Juan Forn','Guillermo Saccomanno','Marcelo Birmajer','Fogwill','Hebe Uhart','Norah Lange','María Rosa Lojo','Ana María Shua','Angélica Gorodischer','Elsa Osorio','Mempo Giardinelli','Marta Lynch','Eduardo Anguita','Ceferino Reato','Juan Carlos Portantiero','Beatriz Actis','Juan Pablo Feinmann','Rodolfo Kusch','Enrique Santos Discépolo'];
@@ -114,11 +115,19 @@ const chips = (list, k) => list.map(q => `<button class="chip" data-k="${k}" dat
 const home = () => `<section class="home"><h2>Ideas para empezar</h2><div class="chips">${chips(TEMAS, 's')}</div><h2>Autores para descubrir</h2><div class="chips">${chips(AUTORES, 'a')}</div></section>`;
 function go(k, q) {
   ['t', 'a', 's'].forEach(i => $('#' + i).value = '');
-  $('#' + k).value = q;
+  $('#sc').value = ''; sync();
+  if (k === 's') setTheme(q); else $('#' + k).value = q;
   $('#f').requestSubmit();
   $('nav').scrollIntoView({ behavior: 'smooth' });
 }
 const cols = ['#e9b44c','#c8412f','#2f6f6b','#8a5a9e','#3a6ea5','#d9d2c0','#e07a5f','#5b8c5a'];
+$('#sc').innerHTML = '<option value="">Cualquier temática</option>' + TEMAS.map(t => `<option>${esc(t)}</option>`).join('') + '<option value="__otra">Otra temática…</option>';
+const theme = () => $('#sc').value === '__otra' ? $('#s').value.trim() : $('#sc').value;
+const sync = () => { $('#s').hidden = $('#sc').value !== '__otra'; };
+function setTheme(q) {
+  const ok = TEMAS.includes(q);
+  $('#sc').value = ok ? q : '__otra'; $('#s').value = ok ? '' : q; sync();
+}
 $('#shelf').innerHTML = Array.from({ length: 30 }, (_, i) => `<i style="height:${52 + (i * 47 % 48)}%;background:${cols[i * 5 % 8]}"></i>`).join('');
 
 const show = html => { $('#out').innerHTML = html; };
@@ -126,14 +135,14 @@ const stars = n => '★'.repeat(n) + '☆'.repeat(5 - n);
 
 async function search(e) {
   e.preventDefault();
-  const parts = [['intitle:', $('#t').value], ['inauthor:', $('#a').value], ['', $('#s').value]]
+  const parts = [['intitle:', $('#t').value], ['inauthor:', $('#a').value], ['', theme()]]
     .filter(x => x[1].trim()).map(([k, v]) => k + v.trim());
   if (!parts.length) return;
   setView('res', false);
   searched = true;
   show('<p class="msg">Buscando…</p>');
   const lang = $('#l').value;
-  const f = { t: $('#t').value.trim(), a: $('#a').value.trim(), s: $('#s').value.trim(), l: lang };
+  const f = { t: $('#t').value.trim(), a: $('#a').value.trim(), s: theme(), l: lang };
   const local = $('#loc').checked;
   let list = [], errs = [];
   try {
@@ -316,6 +325,7 @@ document.addEventListener('click', async e => {
   else if (act === 'del') { await sb.from('reviews').delete().eq('book_id', id); el.querySelector('.rv').innerHTML = ''; toggleReviews(el, id); }
 });
 $('#f').addEventListener('submit', search);
+$('#sc').addEventListener('change', () => { sync(); if ($('#sc').value === '__otra') $('#s').focus(); });
 
 show(home());
 (async () => {
