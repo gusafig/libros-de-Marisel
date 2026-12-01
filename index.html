@@ -62,6 +62,8 @@ h3{font:700 1.05rem/1.25 'Literata',Georgia,serif;margin:0 0 2px}
 // 1) Completar con los datos de tu proyecto Supabase (Project Settings > API)
 const SUPABASE_URL = "https://sfnolztrxvvpuabwbgbw.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_ho0Gpz9-1fRHYKql2PEhlA_sQnS8hBm";
+// Opcional: clave de Google Books (si Google limita las búsquedas)
+const GOOGLE_BOOKS_KEY = "";
 
 const sb = (SUPABASE_URL && window.supabase) ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 const $ = s => document.querySelector(s);
@@ -79,30 +81,58 @@ async function search(e) {
   if (!parts.length) return;
   setView('res', false);
   show('<p class="msg">Buscando…</p>');
-  try {
-    const url = 'https://www.googleapis.com/books/v1/volumes?q=' + encodeURIComponent(parts.join(' ')) +
-      '&langRestrict=es&printType=books&maxResults=40';
-    const r = await fetch(url);
-    if (!r.ok) throw new Error(r.status);
-    const data = await r.json();
-    const seen = new Set();
-    results = (data.items || []).map(i => {
-      const v = i.volumeInfo || {};
-      return {
-        id: i.id, title: v.title || 'Sin título', authors: (v.authors || []).join(', '),
-        year: (v.publishedDate || '').slice(0, 4),
-        thumb: (v.imageLinks?.thumbnail || '').replace('http://', 'https://'),
-        rating: v.averageRating || 0, count: v.ratingsCount || 0, link: v.infoLink || ''
-      };
-    }).filter(b => {
-      const k = (b.title + b.authors).toLowerCase();
-      if (seen.has(k)) return false; seen.add(k); return true;
-    });
-    results.forEach(b => books.set(b.id, b));
-    render();
-  } catch (err) {
-    show('<p class="msg">No se pudo buscar ahora. Revisá tu conexión y probá de nuevo.</p>');
+  const f = { t: $('#t').value.trim(), a: $('#a').value.trim(), s: $('#s').value.trim() };
+  let list = [], errs = [];
+  try { list = await viaGoogle(parts); } catch (err) { errs.push('Google Books: ' + err.message); }
+  if (!list.length) {
+    try { list = await viaOpenLibrary(f); } catch (err) { errs.push('Open Library: ' + err.message); }
   }
+  if (!list.length && errs.length === 2) {
+    return show('<p class="msg">No se pudo buscar ahora (' + esc(errs.join(' | ')) + '). Probá de nuevo en unos minutos.</p>');
+  }
+  const seen = new Set();
+  results = list.filter(b => {
+    const k = (b.title + b.authors).toLowerCase();
+    if (seen.has(k)) return false; seen.add(k); return true;
+  });
+  results.forEach(b => books.set(b.id, b));
+  render();
+}
+
+async function viaGoogle(parts) {
+  let url = 'https://www.googleapis.com/books/v1/volumes?q=' + encodeURIComponent(parts.join(' ')) +
+    '&langRestrict=es&printType=books&maxResults=40';
+  if (GOOGLE_BOOKS_KEY) url += '&key=' + GOOGLE_BOOKS_KEY;
+  const r = await fetch(url);
+  if (!r.ok) throw new Error('error ' + r.status);
+  const data = await r.json();
+  return (data.items || []).map(i => {
+    const v = i.volumeInfo || {};
+    return {
+      id: i.id, title: v.title || 'Sin título', authors: (v.authors || []).join(', '),
+      year: (v.publishedDate || '').slice(0, 4),
+      thumb: (v.imageLinks?.thumbnail || '').replace('http://', 'https://'),
+      rating: v.averageRating || 0, count: v.ratingsCount || 0, link: v.infoLink || ''
+    };
+  });
+}
+
+async function viaOpenLibrary(f) {
+  const p = new URLSearchParams({ language: 'spa', limit: 40, fields: 'key,title,author_name,first_publish_year,cover_i,ratings_average,ratings_count' });
+  if (f.t) p.set('title', f.t);
+  if (f.a) p.set('author', f.a);
+  if (f.s) p.set('q', f.s);
+  const r = await fetch('https://openlibrary.org/search.json?' + p);
+  if (!r.ok) throw new Error('error ' + r.status);
+  const data = await r.json();
+  return (data.docs || []).map(d => ({
+    id: 'ol' + d.key.replace('/works/', ''), title: d.title || 'Sin título',
+    authors: (d.author_name || []).slice(0, 3).join(', '),
+    year: d.first_publish_year ? String(d.first_publish_year) : '',
+    thumb: d.cover_i ? 'https://covers.openlibrary.org/b/id/' + d.cover_i + '-M.jpg' : '',
+    rating: d.ratings_average ? +d.ratings_average.toFixed(1) : 0, count: d.ratings_count || 0,
+    link: 'https://openlibrary.org' + d.key
+  }));
 }
 
 function card(b) {
