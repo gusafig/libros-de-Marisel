@@ -7,35 +7,52 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,700&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f2f4f1;--card:#fff;--ink:#1d2433;--mute:#5d6678;--line:#d6dbd3;--acc:#0f6b6b;--fav:#b3261e;--star:#c98a00}
-@media(prefers-color-scheme:dark){:root{--bg:#141a1c;--card:#1d2528;--ink:#e8ecea;--mute:#9aa6a8;--line:#2e3a3d;--acc:#4fb3b0;--fav:#ff8a80;--star:#e8b63c}}
+:root{--bg:#eef0f5;--card:#fff;--ink:#1c2541;--mute:#566079;--line:#d3d8e3;--acc:#2b4a8f;--fav:#c8412f;--star:#d99a1d;--hero:#1c2541;--gold:#e9b44c}
+@media(prefers-color-scheme:dark){:root{--bg:#10152a;--card:#1a2140;--ink:#e9ecf5;--mute:#9aa3bd;--line:#2a3354;--acc:#8fb0ff;--fav:#ff8a7a;--star:#e8b63c;--hero:#0a0f21}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Work Sans',system-ui,sans-serif}
-.wrap{max-width:960px;margin:0 auto;padding:20px 16px 60px}
-header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
-h1{font:700 2rem/1.1 'Literata',Georgia,serif;margin:0}
-#auth{display:flex;gap:8px;align-items:center;font-size:.9rem;color:var(--mute)}
+.hero{background:var(--hero);color:#f1f3f9;padding:16px 16px 0;overflow:hidden}
+.in{max-width:960px;margin:0 auto}
+.top{display:flex;justify-content:flex-end;min-height:36px}
+#auth{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.9rem;color:#b9c1d9}
+h1{font:700 clamp(2.6rem,9vw,5.2rem)/1 'Literata',Georgia,serif;letter-spacing:-.02em;margin:14px 0 12px}
+.sub{max-width:32em;margin:0 0 22px;color:#c9d0e4;font-size:1.1rem}
+.alt{margin:12px 0 0;color:#c9d0e4;font-size:.95rem}
+.loc{display:inline-block;margin-left:14px}.loc input{padding:0;vertical-align:middle;accent-color:var(--gold)}
+.tag{color:var(--acc);font-weight:600}
+.alt button{background:none;border:0;padding:0;color:var(--gold);font-weight:600;text-decoration:underline}
 input,select,textarea,button{font:inherit;color:inherit}
-input,select,textarea{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:9px 11px;min-width:0}
-button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:6px;padding:8px 12px}
+input,select,textarea{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;min-width:0}
+.hero input,.hero select{background:#fff;color:#1c2541;border:0}
+button{cursor:pointer;border:1px solid var(--line);background:transparent;border-radius:6px;padding:8px 12px}
 button:hover{border-color:var(--acc)}
-button.p{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
-:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.p{background:var(--gold);border-color:var(--gold);color:#1c2541;font-weight:600}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 #f{display:grid;grid-template-columns:repeat(3,1fr) auto auto;gap:8px}
 @media(max-width:640px){#f{grid-template-columns:1fr}}
-nav{display:flex;gap:4px;margin:18px 0 12px;border-bottom:1px solid var(--line)}
-nav button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:8px 14px;color:var(--mute)}
-nav button.on{border-bottom-color:var(--acc);color:var(--ink);font-weight:600}
-#out{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:14px}
+.shelf{display:flex;align-items:flex-end;gap:3px;height:130px;margin-top:28px;border-bottom:10px solid rgba(0,0,0,.4)}
+.shelf i{flex:1;max-width:34px;border-radius:2px 2px 0 0;transition:transform .2s}
+.shelf i:hover{transform:translateY(-14px)}
+.wrap{max-width:960px;margin:0 auto;padding:8px 16px 60px}
+nav{display:flex;gap:4px;margin:14px 0 18px;border-bottom:1px solid var(--line)}
+nav button{border:0;border-bottom:3px solid transparent;border-radius:0;padding:8px 14px;color:var(--mute)}
+nav button.on{border-bottom-color:var(--gold);color:var(--ink);font-weight:600}
+#out{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:24px 36px}
 @media(max-width:480px){#out{grid-template-columns:1fr}}
 .msg{grid-column:1/-1;color:var(--mute);padding:24px 0}
-.c{display:flex;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
-.c img,.ph{width:80px;height:120px;object-fit:cover;border-radius:3px;flex:none;background:var(--line)}
+.home{grid-column:1/-1}
+.home h2{font:700 1.4rem/1.2 'Literata',Georgia,serif;margin:8px 0 12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:28px}
+.chip{border-radius:99px;padding:8px 16px}
+.chip:hover{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.c{display:flex;gap:16px;padding-bottom:22px;border-bottom:1px solid var(--line)}
 .c>div{min-width:0;flex:1}
-h3{font:700 1.05rem/1.25 'Literata',Georgia,serif;margin:0 0 2px}
+.cv{width:96px;height:144px;flex:none;object-fit:cover;border-radius:2px 5px 5px 2px;box-shadow:inset 5px 0 0 rgba(255,255,255,.22),3px 4px 10px rgba(10,15,33,.28)}
+.ph{display:flex;align-items:flex-end;padding:8px 8px 10px 15px;color:#fff;font:700 .78rem/1.15 'Literata',Georgia,serif;overflow:hidden}
+h3{font:700 1.15rem/1.25 'Literata',Georgia,serif;margin:0 0 2px}
 .m{margin:0 0 6px;color:var(--mute);font-size:.88rem}
 .st{color:var(--star)}
-.acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
 .acts a{color:var(--acc);font-size:.9rem}
 .fv{color:var(--fav);border-color:var(--fav)}
 .rv{margin-top:10px;border-top:1px solid var(--line);padding-top:10px;font-size:.92rem}
@@ -46,8 +63,10 @@ h3{font:700 1.05rem/1.25 'Literata',Georgia,serif;margin:0 0 2px}
 </style>
 </head>
 <body>
-<div class="wrap">
-<header><h1>Libros de Marisel</h1><div id="auth"></div></header>
+<div class="hero"><div class="in">
+<div class="top"><div id="auth"></div></div>
+<h1>Libros de Marisel</h1>
+<p class="sub">Buscá por título, autor o tema, guardá lo que te llame la atención y dejá tu opinión para el próximo lector.</p>
 <form id="f">
   <input id="t" placeholder="Título" aria-label="Título">
   <input id="a" placeholder="Autor" aria-label="Autor">
@@ -55,8 +74,12 @@ h3{font:700 1.05rem/1.25 'Literata',Georgia,serif;margin:0 0 2px}
   <select id="l" aria-label="Idioma"><option value="es">Español</option><option value="en">Inglés</option><option value="">Todos los idiomas</option></select>
   <button class="p">Buscar</button>
 </form>
+<p class="alt">¿Sin ideas? <button type="button" id="sr">Sorprendeme</button> <label class="loc"><input type="checkbox" id="loc" checked> Priorizar autores argentinos y latinoamericanos</label></p>
+<div class="shelf" id="shelf" aria-hidden="true"></div>
+</div></div>
+<div class="wrap">
 <nav><button data-v="res" class="on">Resultados</button><button data-v="fav">Mis favoritos</button></nav>
-<main id="out"><p class="msg">Escribí un título, un autor o una temática para buscar libros.</p></main>
+<main id="out"></main>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
@@ -69,8 +92,34 @@ const GOOGLE_BOOKS_KEY = "";
 const sb = (SUPABASE_URL && window.supabase) ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let user = null, view = 'res', results = [];
+let user = null, view = 'res', results = [], searched = false;
 const favs = new Map(), books = new Map();
+
+const TEMAS = ['Historia argentina','Novela policial','Ciencia ficción','Poesía','Biografías','Realismo mágico','Filosofía','Cuentos latinoamericanos','Terror','Psicología'];
+const AUTORES = ['Felipe Pigna','Julio Cortázar','Jorge Luis Borges','Rodolfo Walsh','Mariana Enriquez','Samanta Schweblin','Isabel Allende','Gabriel García Márquez'];
+// Autores con prioridad en los resultados (editá estas listas para sumar o quitar nombres)
+const ARG = ['Julio Cortázar','Jorge Luis Borges','Adolfo Bioy Casares','Ernesto Sabato','Rodolfo Walsh','Felipe Pigna','Silvina Ocampo','Victoria Ocampo','Manuel Puig','Juan José Saer','Ricardo Piglia','Roberto Arlt','Leopoldo Marechal','Osvaldo Soriano','Tomás Eloy Martínez','María Elena Walsh','Alfonsina Storni','Alejandra Pizarnik','Juan Gelman','Olga Orozco','Griselda Gambaro','Luisa Valenzuela','Beatriz Sarlo','Josefina Ludmer','Eduardo Sacheri','Mariana Enriquez','Samanta Schweblin','Claudia Piñeiro','Liliana Heker','Sara Gallardo','Silvina Bullrich','Beatriz Guido','Abelardo Castillo','Haroldo Conti','Antonio Di Benedetto','Héctor Tizón','Daniel Moyano','Martín Kohan','Sergio Chejfec','César Aira','Alan Pauls','Rodrigo Fresán','Guillermo Martínez','Pablo De Santis','Leila Guerriero','Martín Caparrós','María Moreno','Selva Almada','Gabriela Cabezón Cámara','Agustina Bazterrica','Ariana Harwicz','Camila Sosa Villada','Dolores Reyes','Leopoldo Lugones','Esteban Echeverría','José Hernández','Domingo Faustino Sarmiento','Juan Bautista Alberdi','Bartolomé Mitre','Ezequiel Martínez Estrada','Norberto Galasso','Osvaldo Bayer','Luis Alberto Romero','Tulio Halperin Donghi','José Luis Romero','Juan José Sebreli','Jorge Abelardo Ramos','Arturo Jauretche','Rodolfo Puiggrós','Pacho O’Donnell','Daniel Balmaceda','Jorge Lanata','Horacio Verbitsky','Pablo Gerchunoff','Miguel Bonasso','Pilar Calveiro','Alejandro Horowicz','Quino','Roberto Fontanarrosa','Alberto Manguel','Juan Forn','Guillermo Saccomanno','Marcelo Birmajer','Fogwill','Hebe Uhart','Norah Lange','María Rosa Lojo','Ana María Shua','Angélica Gorodischer','Elsa Osorio','Mempo Giardinelli','Marta Lynch','Eduardo Anguita','Ceferino Reato','Juan Carlos Portantiero','Beatriz Actis','Juan Pablo Feinmann','Rodolfo Kusch','Enrique Santos Discépolo'];
+const LAT = ['Gabriel García Márquez','Mario Vargas Llosa','Isabel Allende','Pablo Neruda','Octavio Paz','Carlos Fuentes','Juan Rulfo','Roberto Bolaño','Eduardo Galeano','Mario Benedetti','Juan Carlos Onetti','Horacio Quiroga','Jorge Amado','Clarice Lispector','Augusto Roa Bastos','Alejo Carpentier','José Martí','Rubén Darío','Gabriela Mistral','César Vallejo','Miguel Ángel Asturias','Laura Esquivel','Ángeles Mastretta','Elena Poniatowska','Carlos Monsiváis','Juan Villoro','Guadalupe Nettel','Valeria Luiselli','Fernanda Melchor','Jorge Volpi','Álvaro Mutis','Fernando Vallejo','Héctor Abad Faciolince','Santiago Gamboa','Juan Gabriel Vásquez','Jorge Icaza','Ciro Alegría','José María Arguedas','Alfredo Bryce Echenique','Alonso Cueto','Sergio Ramírez','Gioconda Belli','Ernesto Cardenal','Rómulo Gallegos','Arturo Uslar Pietri','José Donoso','Luis Sepúlveda','Antonio Skármeta','Ariel Dorfman','Pedro Lemebel','Nona Fernández','Alejandro Zambra','Diamela Eltit','Nicanor Parra','Violeta Parra','Eduardo Halfon','Rodrigo Rey Rosa','Mario Bellatin','Cristina Rivera Garza','Yuri Herrera','Juan Pablo Villalobos','Leonardo Padura','Reinaldo Arenas','José Lezama Lima','Guillermo Cabrera Infante','Machado de Assis','Paulo Coelho','Mia Couto','Eduardo Mendoza Garrido','Mauricio Rosencof','Cristina Peri Rossi','Felisberto Hernández','Idea Vilariño'];
+const norm = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ');
+const toks = t => norm(t).split(/\s+/).filter(w => w.length > 1);
+const ARGT = ARG.map(toks), LATT = LAT.map(toks);
+const hasAny = (set, L) => L.some(n => n.every(w => set.has(w)));
+function tag(b) {
+  const set = new Set(toks(b.authors || ''));
+  return hasAny(set, ARGT) ? 'Autor argentino' : hasAny(set, LATT) ? 'Autor latinoamericano' : '';
+}
+const rank = b => ({ 'Autor argentino': 0, 'Autor latinoamericano': 1 }[tag(b)] ?? 2);
+const hue = t => [...t].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+const chips = (list, k) => list.map(q => `<button class="chip" data-k="${k}" data-q="${esc(q)}">${esc(q)}</button>`).join('');
+const home = () => `<section class="home"><h2>Ideas para empezar</h2><div class="chips">${chips(TEMAS, 's')}</div><h2>Autores para descubrir</h2><div class="chips">${chips(AUTORES, 'a')}</div></section>`;
+function go(k, q) {
+  ['t', 'a', 's'].forEach(i => $('#' + i).value = '');
+  $('#' + k).value = q;
+  $('#f').requestSubmit();
+  $('nav').scrollIntoView({ behavior: 'smooth' });
+}
+const cols = ['#e9b44c','#c8412f','#2f6f6b','#8a5a9e','#3a6ea5','#d9d2c0','#e07a5f','#5b8c5a'];
+$('#shelf').innerHTML = Array.from({ length: 30 }, (_, i) => `<i style="height:${52 + (i * 47 % 48)}%;background:${cols[i * 5 % 8]}"></i>`).join('');
 
 const show = html => { $('#out').innerHTML = html; };
 const stars = n => '★'.repeat(n) + '☆'.repeat(5 - n);
@@ -81,11 +130,20 @@ async function search(e) {
     .filter(x => x[1].trim()).map(([k, v]) => k + v.trim());
   if (!parts.length) return;
   setView('res', false);
+  searched = true;
   show('<p class="msg">Buscando…</p>');
   const lang = $('#l').value;
   const f = { t: $('#t').value.trim(), a: $('#a').value.trim(), s: $('#s').value.trim(), l: lang };
+  const local = $('#loc').checked;
   let list = [], errs = [];
-  try { list = await viaGoogle(parts, lang); } catch (err) { errs.push('Google Books: ' + err.message); }
+  try {
+    list = await viaGoogle(parts, lang);
+    if (local && f.s) {
+      const extra = await Promise.all(['Argentina', 'Latinoamérica'].map(w =>
+        viaGoogle(parts.map(x => x === f.s ? x + ' ' + w : x), lang).catch(() => [])));
+      list = list.concat(...extra);
+    }
+  } catch (err) { errs.push('Google Books: ' + err.message); }
   if (!list.length) {
     try { list = await viaOpenLibrary(f); } catch (err) { errs.push('Open Library: ' + err.message); }
   }
@@ -98,6 +156,7 @@ async function search(e) {
     if (seen.has(k)) return false; seen.add(k); return true;
   });
   results.forEach(b => books.set(b.id, b));
+  if (local) results.sort((a, b) => rank(a) - rank(b));
   render();
 }
 
@@ -141,9 +200,9 @@ async function viaOpenLibrary(f) {
 function card(b) {
   const f = favs.has(b.id);
   return `<article class="c" data-id="${esc(b.id)}">
-    ${b.thumb ? `<img src="${esc(b.thumb)}" alt="Portada de ${esc(b.title)}" loading="lazy">` : '<div class="ph"></div>'}
+    ${b.thumb ? `<img class="cv" src="${esc(b.thumb)}" alt="Portada de ${esc(b.title)}" loading="lazy">` : `<div class="cv ph" style="background:hsl(${hue(b.title)} 38% 30%)">${esc(b.title)}</div>`}
     <div><h3>${esc(b.title)}</h3>
-    <p class="m">${esc(b.authors)}${b.year ? ' (' + esc(b.year) + ')' : ''}</p>
+    <p class="m">${esc(b.authors)}${b.year ? ' (' + esc(b.year) + ')' : ''}${tag(b) ? `<br><span class="tag">${tag(b)}</span>` : ''}</p>
     ${b.rating ? `<p class="m"><span class="st">${stars(Math.round(b.rating))}</span> ${b.rating} en Google Books (${b.count} valoraciones)</p>` : ''}
     <div class="acts">
       <button data-act="fav" class="${f ? 'fv' : ''}">${f ? '♥ En favoritos' : '♡ Guardar'}</button>
@@ -160,7 +219,7 @@ function render() {
     if (!user) return show('<p class="msg">Ingresá con tu email para ver y guardar favoritos.</p>');
     if (!list.length) return show('<p class="msg">Todavía no guardaste libros. Buscá uno y tocá “Guardar”.</p>');
   } else if (!list.length) {
-    return show('<p class="msg">No encontramos libros con esa búsqueda. Probá con menos palabras o revisá la ortografía.</p>');
+    return show(searched ? '<p class="msg">No encontramos libros con esa búsqueda. Probá con menos palabras o revisá la ortografía.</p>' : home());
   }
   show(list.map(card).join(''));
 }
@@ -234,6 +293,13 @@ async function sendReview(el, id) {
 }
 
 document.addEventListener('click', async e => {
+  const ch = e.target.closest('.chip');
+  if (ch) return go(ch.dataset.k, ch.dataset.q);
+  if (e.target.id === 'sr') {
+    const all = [...TEMAS.map(q => ['s', q]), ...AUTORES.map(q => ['a', q])];
+    const [k, q] = all[Math.floor(Math.random() * all.length)];
+    return go(k, q);
+  }
   const nav = e.target.closest('nav button');
   if (nav) return setView(nav.dataset.v);
   if (e.target.id === 'li') {
@@ -251,6 +317,7 @@ document.addEventListener('click', async e => {
 });
 $('#f').addEventListener('submit', search);
 
+show(home());
 (async () => {
   if (!sb) return renderAuth();
   const { data } = await sb.auth.getSession();
