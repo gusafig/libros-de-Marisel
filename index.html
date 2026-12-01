@@ -19,6 +19,7 @@ h1{font:700 clamp(2.6rem,9vw,5.2rem)/1 'Literata',Georgia,serif;letter-spacing:-
 .sub{max-width:32em;margin:0 0 22px;color:#c9d0e4;font-size:1.1rem}
 .alt{margin:12px 0 0;color:#c9d0e4;font-size:.95rem}
 .loc{display:inline-block;margin-left:14px}.loc input{padding:0;vertical-align:middle;accent-color:var(--gold)}
+.acts a.rl{border:1px solid var(--acc);border-radius:6px;padding:5px 10px;text-decoration:none;font-weight:600;font-size:.85rem}
 .tag{color:var(--acc);font-weight:600}
 .alt button{background:none;border:0;padding:0;color:var(--gold);font-weight:600;text-decoration:underline}
 input,select,textarea,button{font:inherit;color:inherit}
@@ -75,7 +76,7 @@ h3{font:700 1.15rem/1.25 'Literata',Georgia,serif;margin:0 0 2px}
   <select id="l" aria-label="Idioma"><option value="es">Español</option><option value="en">Inglés</option><option value="">Todos los idiomas</option></select>
   <button class="p">Buscar</button>
 </form>
-<p class="alt">¿Sin ideas? <button type="button" id="sr">Sorprendeme</button> <label class="loc"><input type="checkbox" id="loc" checked> Priorizar autores argentinos y latinoamericanos</label></p>
+<p class="alt">¿Sin ideas? <button type="button" id="sr">Sorprendeme</button> <label class="loc"><input type="checkbox" id="loc" checked> Priorizar autores argentinos y latinoamericanos</label> <label class="loc"><input type="checkbox" id="rd"> Solo con vista previa, lectura o descarga</label></p>
 <div class="shelf" id="shelf" aria-hidden="true"></div>
 </div></div>
 <div class="wrap">
@@ -143,13 +144,13 @@ async function search(e) {
   show('<p class="msg">Buscando…</p>');
   const lang = $('#l').value;
   const f = { t: $('#t').value.trim(), a: $('#a').value.trim(), s: theme(), l: lang };
-  const local = $('#loc').checked;
+  const local = $('#loc').checked, onlyRead = $('#rd').checked;
   let list = [], errs = [];
   try {
-    list = await viaGoogle(parts, lang);
+    list = await viaGoogle(parts, lang, onlyRead);
     if (local && f.s) {
       const extra = await Promise.all(['Argentina', 'Latinoamérica'].map(w =>
-        viaGoogle(parts.map(x => x === f.s ? x + ' ' + w : x), lang).catch(() => [])));
+        viaGoogle(parts.map(x => x === f.s ? x + ' ' + w : x), lang, onlyRead).catch(() => [])));
       list = list.concat(...extra);
     }
   } catch (err) { errs.push('Google Books: ' + err.message); }
@@ -165,13 +166,23 @@ async function search(e) {
     if (seen.has(k)) return false; seen.add(k); return true;
   });
   results.forEach(b => books.set(b.id, b));
+  if (onlyRead) results = results.filter(b => b.read?.length);
   if (local) results.sort((a, b) => rank(a) - rank(b));
   render();
 }
 
-async function viaGoogle(parts, lang) {
+function readLinks(a) {
+  a = a || {}; const r = [];
+  if (a.webReaderLink && a.viewability && a.viewability !== 'NO_PAGES')
+    r.push({ l: a.viewability === 'ALL_PAGES' ? 'Leer online' : 'Vista previa', u: a.webReaderLink.replace('http://', 'https://') });
+  if (a.epub?.downloadLink) r.push({ l: 'Descargar EPUB', u: a.epub.downloadLink });
+  if (a.pdf?.downloadLink) r.push({ l: 'Descargar PDF', u: a.pdf.downloadLink });
+  return r;
+}
+
+async function viaGoogle(parts, lang, onlyRead) {
   let url = 'https://www.googleapis.com/books/v1/volumes?q=' + encodeURIComponent(parts.join(' ')) +
-    '&printType=books&maxResults=40' + (lang ? '&langRestrict=' + lang : '');
+    '&printType=books&maxResults=40' + (lang ? '&langRestrict=' + lang : '') + (onlyRead ? '&filter=partial' : '');
   if (GOOGLE_BOOKS_KEY) url += '&key=' + GOOGLE_BOOKS_KEY;
   const r = await fetch(url);
   if (!r.ok) throw new Error('error ' + r.status);
@@ -182,13 +193,13 @@ async function viaGoogle(parts, lang) {
       id: i.id, title: v.title || 'Sin título', authors: (v.authors || []).join(', '),
       year: (v.publishedDate || '').slice(0, 4),
       thumb: (v.imageLinks?.thumbnail || '').replace('http://', 'https://'),
-      rating: v.averageRating || 0, count: v.ratingsCount || 0, link: v.infoLink || ''
+      rating: v.averageRating || 0, count: v.ratingsCount || 0, link: v.infoLink || '', read: readLinks(i.accessInfo)
     };
   });
 }
 
 async function viaOpenLibrary(f) {
-  const p = new URLSearchParams({ limit: 40, fields: 'key,title,author_name,first_publish_year,cover_i,ratings_average,ratings_count' });
+  const p = new URLSearchParams({ limit: 40, fields: 'key,title,author_name,first_publish_year,cover_i,ratings_average,ratings_count,ia,ebook_access' });
   if (f.l) p.set('language', { es: 'spa', en: 'eng' }[f.l]);
   if (f.t) p.set('title', f.t);
   if (f.a) p.set('author', f.a);
@@ -202,7 +213,9 @@ async function viaOpenLibrary(f) {
     year: d.first_publish_year ? String(d.first_publish_year) : '',
     thumb: d.cover_i ? 'https://covers.openlibrary.org/b/id/' + d.cover_i + '-M.jpg' : '',
     rating: d.ratings_average ? +d.ratings_average.toFixed(1) : 0, count: d.ratings_count || 0,
-    link: 'https://openlibrary.org' + d.key
+    link: 'https://openlibrary.org' + d.key,
+    read: d.ia?.length && ['public', 'borrowable'].includes(d.ebook_access)
+      ? [{ l: d.ebook_access === 'public' ? 'Leer o descargar (Internet Archive)' : 'Préstamo digital (Internet Archive)', u: 'https://archive.org/details/' + d.ia[0] }] : []
   }));
 }
 
@@ -218,6 +231,7 @@ function card(b) {
       <button data-act="rev">Reseñas</button>
       ${b.link ? `<a href="${esc(b.link)}" target="_blank" rel="noopener">Ver más</a>` : ''}
     </div>
+    ${b.read?.length ? `<div class="acts">${b.read.map(r => `<a class="rl" href="${esc(r.u)}" target="_blank" rel="noopener">${esc(r.l)}</a>`).join('')}</div>` : ''}
     <div class="rv"></div></div></article>`;
 }
 
